@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaymentQR API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 760px;
+            margin: 3rem auto;
+            padding: 0 1rem;
+            line-height: 1.5;
+        }
+        code {
+            background: #f3f3f3;
+            padding: 0.1rem 0.3rem;
+        }
+        form {
+            margin-top: 1.5rem;
+            display: grid;
+            gap: 0.8rem;
+            padding: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        label {
+            display: grid;
+            gap: 0.25rem;
+            font-weight: 600;
+        }
+        input {
+            font: inherit;
+            padding: 0.5rem;
+        }
+        button {
+            width: fit-content;
+            padding: 0.55rem 0.9rem;
+            font: inherit;
+            cursor: pointer;
+        }
+        .hint {
+            font-size: 0.9rem;
+            color: #444;
+        }
+        #result {
+            margin-top: 1rem;
+            font-weight: 600;
+        }
+        #result.error {
+            color: #b00020;
+        }
+        #result.success {
+            color: #0a6d2a;
+        }
+    </style>
+</head>
+<body>
+<h1>PaymentQR API</h1>
+<p>This service creates and returns EPC QR Codes (SEPA Credit Transfer format) as PNG files.</p>
+<p>Use <code>POST /api/epc-qr/download</code> with a JSON body containing payment details (IBAN, receiver name, amount, and optional EPC fields).</p>
+<p>Interactive API documentation: <a href="/swagger-ui/index.html">OpenAPI / Swagger UI</a></p>
+<p>Support the project: <a href="https://buymeacoffee.com/ntrixnerz" target="_blank" rel="noopener noreferrer">Buy me a coffee</a></p>
+
+<form id="epcForm" action="/api/epc-qr/download-form" method="POST">
+    <h2>Try it here</h2>
+    <label>
+        IBAN (required)
+        <input id="iban" name="iban" maxlength="34" required>
+    </label>
+    <label>
+        Receiver name (required)
+        <input id="receiverName" name="receiverName" maxlength="70" required>
+    </label>
+    <label>
+        Amount EUR (required)
+        <input id="amount" name="amount" type="number" step="0.01" min="0.01" required>
+    </label>
+    <label>
+        BIC (optional)
+        <input id="bic" name="bic" maxlength="11">
+    </label>
+    <label>
+        Purpose code (optional)
+        <input id="purposeCode" name="purposeCode" maxlength="4">
+    </label>
+    <label>
+        Remittance reference (optional)
+        <input id="remittanceReference" name="remittanceReference" maxlength="35">
+    </label>
+    <label>
+        Remittance text (optional)
+        <input id="remittanceText" name="remittanceText" maxlength="140">
+    </label>
+    <p class="hint">Use either remittance reference or remittance text, not both.</p>
+    <label>
+        Payment information (optional)
+        <input id="paymentInformation" name="paymentInformation" maxlength="70">
+    </label>
+    <button type="submit">Generate and download QR code</button>
+</form>
+
+<div id="result" aria-live="polite"></div>
+
+<script>
+    const form = document.getElementById("epcForm");
+    const result = document.getElementById("result");
+
+    function setResult(message, isError) {
+        result.textContent = message;
+        result.className = isError ? "error" : "success";
+    }
+
+    function valueOf(id) {
+        return document.getElementById(id).value.trim();
+    }
+
+    form.addEventListener("submit", (event) => {
+        setResult("", false);
+
+        const remittanceReference = valueOf("remittanceReference");
+        const remittanceText = valueOf("remittanceText");
+
+        if (remittanceReference && remittanceText) {
+            event.preventDefault(); // Only block submission if validation fails
+            setResult("Please provide either remittance reference or remittance text, not both.", true);
+            return;
+        }
+
+        // Because Content-Disposition is "attachment", the browser will NOT leave index.html;
+        // it will immediately open the native download dialog showing "602 B".
+        setResult("QR code generated and downloaded.", false);
+    });
+</script>
+</body>
+</html>
