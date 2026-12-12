@@ -13,7 +13,7 @@
 
     <groupId>eu.trixner.nikolaus</groupId>
     <artifactId>paymentqr</artifactId>
-    <version>1.0.2</version>
+    <version>1.0.3</version>
     <name>paymentqr</name>
     <description>EPC QR code generator</description>
 
