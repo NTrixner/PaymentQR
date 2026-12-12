@@ -72,4 +72,4 @@ mvn test
 
 ## Versioning
 
-Update the `<version>` in `pom.xml` before merging a release-worthy change to `master`.
+The release workflow increments the patch version in `pom.xml` when a push to `master` does not explicitly change it. Increase the version yourself when a minor or major release is intended.

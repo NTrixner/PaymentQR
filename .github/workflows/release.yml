@@ -28,9 +28,11 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Resolve release version
+      - name: Resolve version and bump patch when needed
         id: versioning
         shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
 
@@ -49,8 +51,24 @@ jobs:
 
           current_version="$(read_pom_version pom.xml)"
 
+          previous_version=""
+          if [[ -n "$BEFORE_SHA" && "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            if git show "${BEFORE_SHA}:pom.xml" > /tmp/previous-pom.xml 2>/dev/null; then
+              previous_version="$(read_pom_version /tmp/previous-pom.xml)"
+            fi
+          fi
+
           target_version="$current_version"
-          read -r major minor patch <<< "$(parse_semver "$target_version")"
+          if [[ -n "$previous_version" && "$current_version" == "$previous_version" ]]; then
+            read -r major minor patch <<< "$(parse_semver "$current_version")"
+            target_version="${major}.${minor}.$((patch + 1))"
+            mvn -B versions:set -DnewVersion="$target_version" -DgenerateBackupPoms=false
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add pom.xml
+            git commit -m "chore: bump version to $target_version [skip ci]"
+            git push
+          fi
 
           release_sha="$(git rev-parse HEAD)"
           release_tag="release-${target_version}"
