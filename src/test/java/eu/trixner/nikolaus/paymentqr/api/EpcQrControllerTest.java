@@ -75,4 +75,31 @@ class EpcQrControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.error").value("Provide either remittanceReference or remittanceText, not both"));
     }
+
+    @Test
+    void shouldRejectInvalidCreditorReferenceChecksum() throws Exception {
+        String payload = """
+                {
+                  "iban": "DE89370400440532013000",
+                  "receiverName": "Max Mustermann",
+                  "amount": 12.34,
+                  "remittanceReference": "RF00AAAA"
+                }
+                """;
+
+        mockMvc.perform(post("/api/epc-qr/download")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Remittance reference checksum is invalid"));
+    }
+
+    @Test
+    void shouldRejectMalformedJson() throws Exception {
+        mockMvc.perform(post("/api/epc-qr/download")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Malformed JSON request"));
+    }
 }

@@ -55,6 +55,7 @@ public class EpcQrController {
         byte[] qrImage = epcQrService.createEpcQrCode(request);
 
         return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("epc-qr.png").build().toString())
                 .contentType(MediaType.IMAGE_PNG)
                 .contentLength(qrImage.length)
