@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: paymentqr-release
+      cancel-in-progress: false
 
     steps:
       - name: Checkout
@@ -25,7 +28,7 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Resolve version and bump patch when needed
+      - name: Resolve release version
         id: versioning
         shell: bash
         run: |
@@ -46,31 +49,8 @@ jobs:
 
           current_version="$(read_pom_version pom.xml)"
 
-          previous_version=""
-          if [[ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]]; then
-            git show "${{ github.event.before }}:pom.xml" > /tmp/previous-pom.xml || true
-            if [[ -s /tmp/previous-pom.xml ]]; then
-              previous_version="$(read_pom_version /tmp/previous-pom.xml)"
-            fi
-          fi
-
           target_version="$current_version"
-          bumped="false"
-
-          if [[ -n "$previous_version" && "$current_version" == "$previous_version" ]]; then
-            read -r major minor patch <<< "$(parse_semver "$current_version")"
-            target_version="${major}.${minor}.$((patch + 1))"
-            bumped="true"
-          fi
-
-          if [[ "$bumped" == "true" ]]; then
-            mvn -B versions:set -DnewVersion="$target_version" -DgenerateBackupPoms=false
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add pom.xml
-            git commit -m "chore: bump version to $target_version [skip ci]"
-            git push
-          fi
+          read -r major minor patch <<< "$(parse_semver "$target_version")"
 
           release_sha="$(git rev-parse HEAD)"
           release_tag="release-${target_version}"

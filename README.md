@@ -69,3 +69,7 @@ This archive can be uploaded/imported for Docker-based deployment (e.g., on Ples
 ```bash
 mvn test
 ```
+
+## Versioning
+
+Update the `<version>` in `pom.xml` before merging a release-worthy change to `master`.

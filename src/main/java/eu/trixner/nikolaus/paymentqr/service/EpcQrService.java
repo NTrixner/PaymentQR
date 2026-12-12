@@ -24,8 +24,9 @@ public class EpcQrService {
     private static final Pattern IBAN_PATTERN = Pattern.compile("^[A-Z]{2}[0-9A-Z]{13,32}$");
     private static final Pattern BIC_PATTERN = Pattern.compile("^[A-Z0-9]{8}([A-Z0-9]{3})?$");
     private static final Pattern PURPOSE_CODE_PATTERN = Pattern.compile("^[A-Z]{4}$");
-    private static final Pattern REFERENCE_PATTERN = Pattern.compile("^[A-Z0-9+?:().,'/ -]{1,35}$");
-    private static final Pattern ALLOWED_TEXT_PATTERN = Pattern.compile("^[\\p{L}\\p{N}+?:().,'/ -]*$");
+    private static final Pattern REFERENCE_PATTERN = Pattern.compile("^RF[0-9]{2}[A-Z0-9]{1,31}$");
+    private static final Pattern ALLOWED_TEXT_PATTERN =
+            Pattern.compile("^[A-Za-z0-9 +*%$\\-/().,'=:;?@]*$");
 
     public byte[] createEpcQrCode(EpcQrRequest request) {
         String iban = sanitizeAndValidateIban(request.getIban());
@@ -61,6 +62,9 @@ public class EpcQrService {
     private String sanitizeAndValidateAmount(BigDecimal amount) {
         if (amount == null) {
             throw new InvalidEpcInputException("Amount is required");
+        }
+        if (amount.scale() > 2) {
+            throw new InvalidEpcInputException("Amount may contain at most two decimal places");
         }
         BigDecimal sanitized = amount.setScale(2, RoundingMode.HALF_UP);
         if (sanitized.compareTo(BigDecimal.ZERO) <= 0) {
@@ -112,11 +116,33 @@ public class EpcQrService {
         if (referenceRaw == null || referenceRaw.isBlank()) {
             return "";
         }
-        String cleaned = sanitizeBasic(referenceRaw).toUpperCase();
+        String cleaned = sanitizeBasic(referenceRaw).replace(" ", "").toUpperCase();
         if (!REFERENCE_PATTERN.matcher(cleaned).matches()) {
-            throw new InvalidEpcInputException("Remittance reference contains invalid characters");
+            throw new InvalidEpcInputException("Remittance reference must be a valid Creditor Reference");
+        }
+        if (!isValidCreditorReference(cleaned)) {
+            throw new InvalidEpcInputException("Remittance reference checksum is invalid");
         }
         return cleaned;
+    }
+
+    private boolean isValidCreditorReference(String reference) {
+        String rearranged = reference.substring(4) + reference.substring(0, 4);
+        StringBuilder numeric = new StringBuilder();
+        for (char c : rearranged.toCharArray()) {
+            if (Character.isDigit(c)) {
+                numeric.append(c);
+            } else if (Character.isLetter(c)) {
+                numeric.append((int) c - 55);
+            } else {
+                return false;
+            }
+        }
+        int remainder = 0;
+        for (char c : numeric.toString().toCharArray()) {
+            remainder = (remainder * 10 + (c - '0')) % 97;
+        }
+        return remainder == 1;
     }
 
     private String sanitizeAndValidateText(String value, int maxLength, boolean required, String fieldName) {
